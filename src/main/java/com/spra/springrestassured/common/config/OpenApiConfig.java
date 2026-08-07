@@ -16,8 +16,8 @@ class OpenApiConfig {
                 .components(new Components())
                 .info(new Info()
                         .title("Jobs API")
-                        .description("This is a simple API Application created to demonstrate the capabilities of Rest Assured for API Testing")
-                        .version("1.0.0")
+                        .description("This is a simple API Application created to demonstrate the capabilities of Rest Assured for API Testing, modified by Hugo")
+                        .version("1.0.1")
                         .contact(new Contact().name("Sielei Herman").email("hsielei@gmail.com"))
                 );
     }

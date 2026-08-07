@@ -4,9 +4,11 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import lombok.Builder;
 
 import java.util.Date;
 
+@Builder
 public record JobRequest(@Schema(type = "string", example = "Senior Backend Engineer (Java)") @NotBlank(message = "Job title is required") String jobTitle,
                          @Schema(type = "string", example = "Brief description of the Job.") @NotBlank(message = "Description is required") String description,
                          @NotNull(message = "Job type is required") JobType jobType,

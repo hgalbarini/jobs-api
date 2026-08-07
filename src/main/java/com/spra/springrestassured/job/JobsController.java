@@ -5,6 +5,11 @@ import com.spra.springrestassured.job.core.JobResponse;
 import com.spra.springrestassured.job.core.JobService;
 import com.spra.springrestassured.common.core.PagedContent;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -12,7 +17,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-@Tag(name = "Job", description = "The Job API")
+@Tag(name = "Job Generic", description = "The Job API")
 @RestController
 @RequestMapping("/api/v1/jobs")
 public class JobsController {
@@ -22,7 +27,8 @@ public class JobsController {
         this.jobService = jobService;
     }
 
-    @Operation(summary = "Add a new Job post")
+    @Tag(name = "Job Post",description = "Add a new Job post edited by Hugo")
+    @Operation(summary = "Find all available Job posts added by Hugo")
     @PostMapping
     ResponseEntity<JobResponse> addNewJob(@Valid @RequestBody JobRequest jobRequest){
         var newJob = jobService.addNewJob(jobRequest);

@@ -2,11 +2,17 @@ package com.spra.springrestassured.job;
 
 
 import com.spra.springrestassured.job.core.JobNotFoundException;
+import com.spra.springrestassured.job.core.JobRequest;
 import com.spra.springrestassured.job.core.JobService;
+import com.spra.springrestassured.job.core.JobType;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.runners.Parameterized;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -15,13 +21,14 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
-
-
 import static io.restassured.RestAssured.given;
 import static io.restassured.RestAssured.when;
+import io.restassured.module.jsv.JsonSchemaValidator;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.hamcrest.Matchers.*;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
+import static org.hamcrest.Matchers.lessThan;
+import java.util.concurrent.TimeUnit;
 
 @SpringBootTest(webEnvironment = RANDOM_PORT)
 @Testcontainers
@@ -43,6 +50,24 @@ class JobsControllerTest {
     void setUp() {
         RestAssured.port = port;
     }
+
+    JobRequest newJob = new JobRequest("IM analyst III", "IM analyst for critical incidents",
+            JobType.FULL_TIME, java.sql.Date.valueOf("2026-01-01"),"https://hugogalb.com");
+
+    @Test
+    void shouldAddNewJobPostWithOjects(){
+        given().contentType(ContentType.JSON)
+                .body(newJob)
+                .when()
+                .post("/api/v1/jobs")
+                .then()
+                .statusCode(201)
+                .header("Location", matchesRegex(".*/api/v1/jobs/[0-9]+$"))
+                .body("id", notNullValue())
+                .body("jobTitle", equalTo("IM analyst III"))
+                .body("jobLink", equalTo("https://hugogalb.com"));
+    }
+
 
     @Test
     void shouldAddNewJobPost(){
@@ -127,4 +152,90 @@ class JobsControllerTest {
                 () -> jobService.findJobById(50L))
                 .withMessage("Job with id: 50 not found!");
     }
+
+    @Test
+    void shouldRejectBadGetRequest(){
+        when()
+                .get("/api/v1/jobs/{jobId}",100000)
+                .then()
+                .statusCode(404)
+                .log()
+                .body()
+                .body("title", equalTo("Job Not Found"))
+                .body("status", equalTo(404))
+                .body("timestamp",notNullValue());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"-1","abc","10000"})
+    void shouldRejectBadGetRequest(String badJobId){
+        when()
+                .get("/api/v1/jobs/{jobId}",badJobId)
+                .then()
+                .statusCode(either(equalTo(404)).or(equalTo(400)))
+                .log()
+                .body()
+                .body("title", anyOf(equalTo("Job Not Found"), nullValue()))
+                .body("status", either(equalTo(404)).or(equalTo(400)))
+                .body("timestamp",notNullValue());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "-1,    404, Job Not Found",
+            "10000, 404, Job Not Found",
+            "abc,   400, Bad Request"
+    })
+    void shouldRejectBadGetRequestWithCSV(String badJobId, int expectedStatus, String expectedTitle){
+        when()
+                .get("/api/v1/jobs/{jobId}",badJobId)
+                .then()
+                .statusCode(either(equalTo(404)).or(equalTo(400)))
+                .log()
+                .body()
+                .body("title", anyOf(equalTo("Job Not Found"), nullValue()))
+                .body("status", either(equalTo(404)).or(equalTo(400)))
+                .body("timestamp",notNullValue());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "-1,    404, error-404.json",
+            "10000, 404, error-404.json",
+            "abc,   400, error-400.json"
+    })
+    void shouldRejectBadGetRequestWithCSVandSchema(String badJobId, int expectedStatus, String schemaFile){
+        when()
+                .get("/api/v1/jobs/{jobId}",badJobId)
+                .then()
+                .statusCode(either(equalTo(404)).or(equalTo(400)))
+                .log()
+                .body()
+                .body("title", anyOf(equalTo("Job Not Found"), nullValue()))
+                .body("status", either(equalTo(404)).or(equalTo(400)))
+                .body("timestamp",notNullValue())
+                .body(JsonSchemaValidator.matchesJsonSchemaInClasspath("schemas/" + schemaFile));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "-1,    404, error-404.json",
+            "10000, 404, error-404.json",
+            "abc,   400, error-400.json"
+    })
+    void shouldRejectBadGetRequestWithCSVandSchemaWithSLA(String badJobId, int expectedStatus, String schemaFile){
+        when()
+                .get("/api/v1/jobs/{jobId}",badJobId)
+                .then()
+                .statusCode(either(equalTo(404)).or(equalTo(400)))
+                .log()
+                .ifValidationFails()
+                .time(lessThan(34L), TimeUnit.MILLISECONDS)
+                .body("title", anyOf(equalTo("Job Not Found"), nullValue()))
+                .body("status", either(equalTo(404)).or(equalTo(400)))
+                .body("timestamp",notNullValue())
+                .body(JsonSchemaValidator.matchesJsonSchemaInClasspath("schemas/" + schemaFile));
+    }
+
+
 }

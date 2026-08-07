@@ -4,9 +4,15 @@ import org.springframework.stereotype.Component;
 
 @Component
 class JobDataMapper {
-    public JobResponse mapJobToJobResponse(Job job) {
-        return new JobResponse(job.getId(), job.getJobTitle(), job.getDescription(),
-                job.getJobType(), job.getDatePosted(), job.getJobLink());
+    public JobResponse mapJobToJobResponse(Job entity) {
+        return JobResponse.builder()
+                .id(entity.getId())
+                .jobTitle(entity.getJobTitle())
+                .description(entity.getDescription())
+                .jobType(entity.getJobType())
+                .datePosted(entity.getDatePosted())
+                .jobLink(entity.getJobLink())
+                .build();
     }
 
     public Job mapJobRequestToJob(JobRequest jobRequest) {
