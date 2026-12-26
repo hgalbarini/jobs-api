@@ -1,8 +1,8 @@
-name: Java CI & Tests
+name: Java CI & E2E Tests
 
 on:
   push:
-    branches: [ "main", "master", "develop" ]
+    branches: [ "main", "master", "develop", "e2etest" ]
   pull_request:
     branches: [ "main", "master", "develop" ]
 
@@ -21,8 +21,59 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
+      - name: Habilitar acceso al socket de Docker para Testcontainers
+        run: |
+          sudo systemctl start docker || true
+          sudo chmod 666 /var/run/docker.sock || true
+          docker info
+
       - name: Dar permisos de ejecución al Wrapper de Maven
         run: chmod +x mvnw
 
       - name: Ejecutar solo JobsControllerTest
+        env:
+          DOCKER_HOST: unix:///var/run/docker.sock
+          TESTCONTAINERS_RYUK_DISABLED: "true"
         run: ./mvnw clean test -Dtest=JobsControllerTest
+
+  e2e-tests:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Verificar que Docker esté activo
+        run: |
+          sudo systemctl start docker || true
+          docker info
+
+      - name: Levantar aplicación y PostgreSQL con Docker Compose
+        run: docker compose up -d --build
+
+      - name: Esperar a que Spring Boot esté listo en el puerto 8082
+        run: |
+          timeout 90 bash -c 'until curl -s http://localhost:8082/ > /dev/null; do sleep 2; done'
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Instalar dependencias de Node y navegadores de Playwright
+        run: |
+          npm ci
+          npx playwright install --with-deps
+
+      - name: Ejecutar pruebas E2E con Playwright
+        run: npx playwright test
+
+      - name: Subir reporte HTML de Playwright
+        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
