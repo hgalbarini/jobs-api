@@ -2,7 +2,7 @@ name: Java CI & E2E Tests
 
 on:
   push:
-    branches: [ "main", "master", "develop" ]
+    branches: [ "main", "master", "develop", "e2etest" ]
   pull_request:
     branches: [ "main", "master", "develop" ]
 
@@ -21,10 +21,17 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
+      - name: Verificar que Docker esté activo para Testcontainers
+        run: |
+          sudo systemctl start docker || true
+          docker info
+
       - name: Dar permisos de ejecución al Wrapper de Maven
         run: chmod +x mvnw
 
       - name: Ejecutar solo JobsControllerTest
+        env:
+          DOCKER_HOST: unix:///var/run/docker.sock
         run: ./mvnw clean test -Dtest=JobsControllerTest
 
   e2e-tests:
@@ -34,6 +41,11 @@ jobs:
     steps:
       - name: Checkout del código
         uses: actions/checkout@v4
+
+      - name: Verificar que Docker esté activo
+        run: |
+          sudo systemctl start docker || true
+          docker info
 
       - name: Levantar aplicación y PostgreSQL con Docker Compose
         run: docker compose up -d --build
@@ -56,7 +68,7 @@ jobs:
       - name: Ejecutar pruebas E2E con Playwright
         run: npx playwright test
 
-      - name: Subir reporte HTML de Playwright si hay fallos
+      - name: Subir reporte HTML de Playwright
         uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
