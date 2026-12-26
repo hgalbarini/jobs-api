@@ -21,9 +21,10 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Verificar que Docker esté activo para Testcontainers
+      - name: Habilitar acceso al socket de Docker para Testcontainers
         run: |
           sudo systemctl start docker || true
+          sudo chmod 666 /var/run/docker.sock || true
           docker info
 
       - name: Dar permisos de ejecución al Wrapper de Maven
@@ -32,6 +33,7 @@ jobs:
       - name: Ejecutar solo JobsControllerTest
         env:
           DOCKER_HOST: unix:///var/run/docker.sock
+          TESTCONTAINERS_RYUK_DISABLED: "true"
         run: ./mvnw clean test -Dtest=JobsControllerTest
 
   e2e-tests:
