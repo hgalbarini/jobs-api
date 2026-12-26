@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jobs Management - Playwright Target</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-8">
+
+<div class="max-w-4xl mx-auto bg-white p-6 rounded-lg shadow-md">
+    <h1 class="text-2xl font-bold mb-6 text-gray-800" data-testid="page-title">Ofertas de Empleo (Jobs)</h1>
+
+    <!-- Formulario para agregar Job -->
+    <form id="jobForm" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8 bg-gray-50 p-4 rounded border">
+        <div>
+            <label class="block text-sm font-medium text-gray-700">Título del Trabajo</label>
+            <input type="text" id="jobTitle" data-testid="job-title-input" required class="w-full p-2 border rounded mt-1">
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700">Tipo de Trabajo</label>
+            <select id="jobType" data-testid="job-type-select" class="w-full p-2 border rounded mt-1">
+                <option value="FULL_TIME">FULL_TIME</option>
+                <option value="PART_TIME">PART_TIME</option>
+                <option value="REMOTE">REMOTE</option>
+            </select>
+        </div>
+
+        <div class="md:col-span-2">
+            <label class="block text-sm font-medium text-gray-700">Descripción</label>
+            <textarea id="description" data-testid="job-desc-input" required class="w-full p-2 border rounded mt-1" rows="2"></textarea>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700">Link de la Oferta</label>
+            <input type="url" id="jobLink" data-testid="job-link-input" required class="w-full p-2 border rounded mt-1">
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700">Fecha de Publicación</label>
+            <input type="datetime-local" id="datePosted" data-testid="job-date-input" required class="w-full p-2 border rounded mt-1">
+        </div>
+
+        <div class="md:col-span-2 text-right">
+            <button type="submit" data-testid="create-job-btn" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                Guardar Empleo
+            </button>
+        </div>
+    </form>
+
+    <!-- Lista de Jobs -->
+    <h2 class="text-xl font-semibold mb-4 text-gray-700">Lista de empleos disponibles</h2>
+    <div id="jobsContainer" data-testid="jobs-list" class="space-y-4">
+        <p class="text-gray-500" data-testid="loading-text">Cargando empleos...</p>
+    </div>
+</div>
+
+<script>
+    const API_URL = '/api/v1/jobs';
+
+    // Cargar empleos al iniciar
+    async function loadJobs() {
+      const container = document.getElementById('jobsContainer');
+      try {
+        const res = await fetch(API_URL);
+        const data = await res.json();
+
+        // Manejar estructura paginada (PagedContent tiene data o content)
+        const jobs = data.content || data.data || [];
+        container.innerHTML = '';
+
+        if (jobs.length === 0) {
+          container.innerHTML = '<p class="text-gray-500" data-testid="no-jobs-msg">No hay empleos registrados.</p>';
+          return;
+        }
+
+        jobs.forEach(job => {
+          const card = document.createElement('div');
+          card.className = 'p-4 border rounded shadow-sm flex justify-between items-center bg-white';
+          card.setAttribute('data-testid', 'job-card');
+          card.setAttribute('data-job-id', job.id);
+
+          card.innerHTML = `
+            <div>
+              <h3 class="font-bold text-lg text-blue-600" data-testid="job-card-title">${job.jobTitle}</h3>
+              <p class="text-gray-600 text-sm">${job.description}</p>
+              <span class="inline-block bg-green-100 text-green-800 text-xs px-2 py-1 rounded mt-2">${job.jobType}</span>
+            </div>
+            <button onclick="deleteJob(${job.id})" data-testid="delete-job-btn" class="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600">
+              Eliminar
+            </button>
+          `;
+          container.appendChild(card);
+        });
+      } catch (err) {
+        container.innerHTML = '<p class="text-red-500">Error al cargar empleos.</p>';
+      }
+    }
+
+    // Crear un nuevo empleo
+    document.getElementById('jobForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const payload = {
+        jobTitle: document.getElementById('jobTitle').value,
+        description: document.getElementById('description').value,
+        jobType: document.getElementById('jobType').value,
+        jobLink: document.getElementById('jobLink').value,
+        datePosted: new Date(document.getElementById('datePosted').value).toISOString()
+      };
+
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        document.getElementById('jobForm').reset();
+        loadJobs();
+      } else {
+        alert('Error al crear el empleo. Revisa las validaciones.');
+      }
+    });
+
+    // Eliminar empleo
+    async function deleteJob(id) {
+      const res = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+      if (res.ok) loadJobs();
+    }
+
+    loadJobs();
+</script>
+</body>
+</html>

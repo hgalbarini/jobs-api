@@ -1,0 +1,17 @@
+{
+  "name": "spring-rest-assured",
+  "version": "1.0.0",
+  "description": "This application demonstrates how to use [Rest Assured](https://rest-assured.io/) to perform end-to-end REST API testing for a Spring Boot application.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {},
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@playwright/test": "^1.42.0",
+    "@types/node": "^26.2.0"
+  }
+}

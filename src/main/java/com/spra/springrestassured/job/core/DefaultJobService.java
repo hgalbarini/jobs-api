@@ -2,6 +2,7 @@ package com.spra.springrestassured.job.core;
 
 import com.spra.springrestassured.common.core.PagedContent;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,7 +52,7 @@ class DefaultJobService implements JobService{
     @Override
     public PagedContent<JobResponse> findAllJobs(Integer pageNo, Integer pageSize) {
         var pageNumber = pageNo > 0 ? pageNo - 1 : 0;
-        var pageable = PageRequest.of(pageNumber, pageSize);
+        var pageable = PageRequest.of(pageNumber, pageSize, Sort.by(Sort.Direction.DESC, "id"));
         var page = jobRepository.findAll(pageable).map(jobDataMapper::mapJobToJobResponse);
         return new PagedContent<>(
                 page.getContent(),

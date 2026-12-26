@@ -17,6 +17,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+@CrossOrigin(origins = "*") // evitar que el navegador bloquee las peticiones HTTP si Playwright abre páginas desde un origen local distinto
 @Tag(name = "Job Generic", description = "The Job API")
 @RestController
 @RequestMapping("/api/v1/jobs")
